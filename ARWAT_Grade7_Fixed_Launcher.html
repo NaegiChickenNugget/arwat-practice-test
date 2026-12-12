@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار أروات – الصف السابع</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f3f6f8;color:#183b56;margin:0;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
+main{background:white;border:1px solid #d7e1e6;border-radius:16px;padding:24px;max-width:650px;width:100%;box-shadow:0 8px 28px #183b5618}
+h1{font-size:22px;margin-top:0}p{line-height:1.9}
+button{background:#168c83;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:bold;cursor:pointer;width:100%}
+#status{margin-top:14px;padding:12px;border-radius:8px;background:#edf5f7;line-height:1.8}
+small{color:#687b88}
+</style>
+</head>
+<body>
+<main>
+<h1>اختبار أروات التدريبي – الصف السابع</h1>
+<p>هذه نسخة تشغيل مستقلة تُحمّل ملف الاختبار الأصلي من المستودع، وتُصلح استدعاء زر البدء عند تحميله. جميع النصوص والأسئلة والاختيارات الأصلية تبقى كما هي.</p>
+<button id="launch">فتح الاختبار</button>
+<div id="status" role="status">اضغطي «فتح الاختبار» لتحميل الاختبار.</div>
+<p><small>يتطلب الاتصال بالإنترنت للوصول إلى الملف الأصلي على GitHub.</small></p>
+</main>
+<script>
+const source = "https://raw.githubusercontent.com/NaegiChickenNugget/arwat-practice-test/main/grade7%20%281%29.html";
+const statusBox = document.getElementById("status");
+document.getElementById("launch").addEventListener("click", async () => {
+  const button = document.getElementById("launch");
+  button.disabled = true;
+  statusBox.textContent = "جارٍ تحميل الاختبار...";
+  try {
+    const response = await fetch(source + "?v=" + Date.now(), {cache:"no-store"});
+    if (!response.ok) throw new Error("تعذر الوصول إلى ملف الاختبار (" + response.status + ")");
+    let page = await response.text();
+    const oldBegin = /function\s+begin\s*\(\s*\)\s*\{[\s\S]*?\n\}/;
+    const repairedBegin = `function begin(){
+      try {
+        studentName = document.getElementById('student').value.trim();
+        classroom = document.getElementById('classroom').value.trim();
+        if (!studentName) { alert("يرجى كتابة اسم الطالب/الطالبة."); document.getElementById('student').focus(); return; }
+        render();
+        document.getElementById('start').style.display = 'none';
+        clearInterval(tick);
+        tick = setInterval(function(){
+          seconds--;
+          document.getElementById('timer').textContent = String(Math.floor(seconds/60)).padStart(2,'0') + ":" + String(seconds%60).padStart(2,'0');
+          if (seconds <= 0) submitTest(true);
+        }, 1000);
+      } catch (error) {
+        console.error(error);
+        alert("حدث خطأ عند بدء الاختبار: " + error.message);
+      }
+    }`;
+    if (!oldBegin.test(page)) throw new Error("لم أتعرف على دالة بدء الاختبار في الملف الأصلي؛ لم يتم تشغيل نسخة غير مؤكدة.");
+    page = page.replace(oldBegin, repairedBegin);
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(page, "text/html");
+    if (!doc.getElementById("student") || !doc.getElementById("start")) throw new Error("ملف الاختبار لا يحتوي على عناصر البداية المتوقعة.");
+    document.open();
+    document.write("<!doctype html>\n" + doc.documentElement.outerHTML);
+    document.close();
+  } catch (error) {
+    statusBox.textContent = "لم يتم تحميل الاختبار: " + error.message + " — تحققي من الاتصال بالإنترنت، ثم أعيدي المحاولة.";
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
