@@ -46,7 +46,49 @@ const passages=[
 إن أشجار القرم ليست مجرد نباتات على الساحل، بل هي موطن لكائنات حية، وحاجز طبيعي يحمي الشاطئ، وثروة ينبغي أن نحافظ عليها. وتبدأ مسؤولية حمايتها من تصرفاتنا اليومية واحترامنا للطبيعة.`}
 ];
 let idx=0,answers=Array(25).fill(null),seconds=2700,studentName="",classroom="",tick;
-function begin(){studentName=document.getElementById('student').value.trim();classroom=document.getElementById('classroom').value.trim();if(!studentName){alert("يرجى كتابة اسم الطالب/الطالبة.");return;}document.getElementById('start').style.display='none';render();tick=setInterval(()=>{seconds--;document.getElementById('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+":"+String(seconds%60).padStart(2,'0');if(seconds<=0)submitTest(true);},1000);}
+function begin(){
+  const nameInput = document.getElementById('student');
+  const classInput = document.getElementById('classroom');
+  const startScreen = document.getElementById('start');
+  if (!nameInput || !startScreen) {
+    alert('تعذر تحميل شاشة البداية. يرجى تحديث الصفحة.');
+    return;
+  }
+  studentName = (nameInput.value || '').trim();
+  classroom = classInput ? (classInput.value || '').trim() : '';
+  if (!studentName) {
+    alert('يرجى كتابة اسم الطالب/الطالبة.');
+    nameInput.focus();
+    return;
+  }
+  try {
+    if (!Array.isArray(qs) || qs.length !== 25) {
+      throw new Error('لم يتم تحميل أسئلة الاختبار كاملة.');
+    }
+    idx = 0;
+    render();
+    startScreen.style.display = 'none';
+    clearInterval(tick);
+    seconds = 45 * 60;
+    tick = setInterval(function () {
+      seconds = Math.max(0, seconds - 1);
+      const timer = document.getElementById('timer');
+      if (timer) {
+        timer.textContent =
+          String(Math.floor(seconds / 60)).padStart(2, '0') + ':' +
+          String(seconds % 60).padStart(2, '0');
+      }
+      if (seconds === 0) {
+        clearInterval(tick);
+        submitTest(true);
+      }
+    }, 1000);
+  } catch (error) {
+    console.error('ARWAT start error:', error);
+    alert('تعذر بدء الاختبار: ' + (error.message || 'خطأ غير معروف'));
+  }
+}
+window.begin = begin;
 function render(){let q=qs[idx],p=passages[q.p-1];document.getElementById('passTag').textContent=p.tag;document.getElementById('passTitle').textContent=p.title;document.getElementById('passage').textContent=p.text;document.getElementById('qNo').textContent=`السؤال ${idx+1} من 25`;document.getElementById('progressText').textContent=`السؤال ${idx+1} من 25`;document.getElementById('bar').style.width=((idx+1)/25*100)+'%';document.getElementById('qText').textContent=q.q;document.getElementById('options').innerHTML=q.o.map((o,i)=>`<label class="option"><input type="radio" name="answer" value="${i}" ${answers[idx]===i?'checked':''} onchange="saveAnswer(${i})"><span>${['أ','ب','ج'][i]}. ${o}</span></label>`).join('');document.getElementById('prev').disabled=idx===0;document.getElementById('next').textContent=idx===24?'إنهاء الاختبار':'التالي';drawNumbers();}
 function saveAnswer(v){answers[idx]=v;drawNumbers();}
 function move(d){if(idx===24&&d===1){submitTest(false);return;}idx=Math.max(0,Math.min(24,idx+d));render();}
